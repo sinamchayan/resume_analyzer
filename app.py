@@ -5,20 +5,17 @@ import io
 from ibm_watson import NaturalLanguageUnderstandingV1
 from ibm_cloud_sdk_core.authenticators import IAMAuthenticator
 
-# --- PAGE CONFIGURATION ---
 st.set_page_config(
     page_title="AI-Powered Resume Analyzer",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
 
-# --- WATSON API CONFIGURATION ---
-# IMPORTANT: In a real product, use Streamlit Secrets (st.secrets) to store these!
-API_KEY = "HpmfZu2fUPdf82VWHlTzbZsoI12kOdIxUm8mmlL6V5Sg"  # ⚠️ PASTE YOUR IBM WATSON API KEY HERE
-API_URL = "https://api.eu-de.natural-language-understanding.watson.cloud.ibm.com/instances/5d7d4b99-bcda-4e9f-8e0a-33430f377725"  # ⚠️ PASTE YOUR IBM WATSON URL HERE
 
-# --- EXPANDED JOB DATABASE ---
-# A more diverse list of jobs for better matching.
+API_KEY = "HpmfZu2fUPdf82VWHlTzbZsoI12kOdIxUm8mmlL6V5Sg"  
+API_URL = "https://api.eu-de.natural-language-understanding.watson.cloud.ibm.com/instances/5d7d4b99-bcda-4e9f-8e0a-33430f377725" 
+
+
 SAMPLE_JOBS = [
     {
         "title": "Full Stack Developer", "company": "TechVerse Innovations",
@@ -54,9 +51,6 @@ SAMPLE_JOBS = [
         "skills": ['aws', 'azure', 'docker', 'kubernetes', 'ci/cd', 'terraform', 'ansible', 'jenkins', 'linux']
     }
 ]
-
-
-# --- HELPER FUNCTIONS ---
 
 def extract_text_from_file(uploaded_file):
     """Extracts text from uploaded PDF or DOCX file."""
@@ -106,13 +100,11 @@ def calculate_match_scores(resume_skills):
         job_skill_set = set(job['skills'])
         matched_skills = resume_skills.intersection(job_skill_set)
 
-        # Avoid division by zero
         if not job_skill_set:
             score = 0
         else:
             score = int((len(matched_skills) / len(job_skill_set)) * 100)
 
-        # Only consider jobs with a reasonable match
         if score > 15:
             job_details = {
                 "title": job['title'],
@@ -123,13 +115,10 @@ def calculate_match_scores(resume_skills):
             }
             matched_jobs.append(job_details)
 
-    # Sort by score in descending order
     return sorted(matched_jobs, key=lambda x: x['score'], reverse=True)
 
 
-# --- STREAMLIT UI ---
-
-# Custom CSS for styling
+# Streamlit 
 st.markdown("""
 <style>
     .main .block-container {
@@ -156,11 +145,9 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# --- HEADER ---
 st.title("AI-Powered Resume Analyzer")
 st.markdown("---")
 
-# --- MAIN LANDING PAGE ---
 col1, col2 = st.columns([1.5, 1], gap="large")
 
 with col1:
@@ -175,12 +162,9 @@ with col1:
     )
 
 with col2:
-    # This is a placeholder for the image on the right
     st.image("https://i.imgur.com/uJ86Efd.png", use_column_width=True)
 
-# --- ANALYSIS AND RESULTS ---
 if uploaded_file:
-    # Store results in session state to prevent re-running on every interaction
     if 'analysis_results' not in st.session_state or st.session_state.get('uploaded_filename') != uploaded_file.name:
         with st.spinner("Analyzing your resume... This may take a moment. 🧠"):
             resume_text = extract_text_from_file(uploaded_file)
@@ -196,7 +180,6 @@ if uploaded_file:
                 st.session_state.analysis_results = "error"
         st.rerun()
 
-# Display results if they exist in the session state
 if 'analysis_results' in st.session_state:
     results = st.session_state.analysis_results
     st.markdown("---")
@@ -208,7 +191,6 @@ if 'analysis_results' in st.session_state:
         st.warning(
             "We couldn't find any strong job matches based on your resume. Consider highlighting more industry-standard skills.")
     else:
-        # Create columns for the cards
         cols = st.columns(3)
         for i, match in enumerate(results):
             with cols[i % 3]:
@@ -220,4 +202,5 @@ if 'analysis_results' in st.session_state:
                         st.markdown("**✅ Skills Matched:**")
                         st.write(", ".join(f"`{s}`" for s in match['matched_skills']) or "None")
                         st.markdown("**🔧 Skills to Develop:**")
+
                         st.write(", ".join(f"`{s}`" for s in match['missing_skills']) or "None")
